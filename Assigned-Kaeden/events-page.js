@@ -8,6 +8,7 @@
  */
 
 // makes a makeshift event.
+// checks to see if eveyrhting is working
 let events = [
     {
         id: 1,
