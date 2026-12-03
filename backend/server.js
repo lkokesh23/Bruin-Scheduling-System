@@ -88,33 +88,22 @@ app.get('/add-event/:account_id', (req, res) => {
 });
 
 app.post('/add-event', async (req, res) => {
-<<<<<<< HEAD
   const {creator_id, date, startTime, endTime, location, title, description, is_public, category} = req.body;
 
   // Bolean transformation for database
   const is_Public = is_public === 'true';
-
-=======
-  const {creator_id, date, startTime, endTime, location, title, description, isPublic} = req.body;
->>>>>>> 37adb6058b17c51cb564293b47b96d3f2ab5adaf
   const start_timestamp = `${date} ${startTime}`;
   const end_timestamp = `${date} ${endTime}`;
-  const is_public = isPublic === "public";
   
   try {
 		const {rows} = await db.query(
-<<<<<<< HEAD
       
       // Tells the DB where to put eight values
 			`WITH new_event AS 
       (
 				INSERT INTO event (creator_id, start_time, end_time, location, title, description, is_public, category)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-=======
-			`WITH new_event AS (
-				INSERT INTO event (creator_id, start_time, end_time, location, title, description, is_public)
-				VALUES ($1, $2, $3, $4, $5, $6, $7)
->>>>>>> 37adb6058b17c51cb564293b47b96d3f2ab5adaf
+
 				RETURNING event_id, creator_id
 			)
 
@@ -122,12 +111,8 @@ app.post('/add-event', async (req, res) => {
 			SELECT event_id, creator_id 
 			FROM new_event;
 			`, 
-<<<<<<< HEAD
 
 			[creator_id, start_timestamp, end_timestamp,  location, title, description || null, is_Public, category || null]
-=======
-			[creator_id, start_timestamp, end_timestamp,  location, title, description || null, is_public]
->>>>>>> 37adb6058b17c51cb564293b47b96d3f2ab5adaf
 		);
 		return res.redirect(`/${creator_id}`);
   } catch (err) {
