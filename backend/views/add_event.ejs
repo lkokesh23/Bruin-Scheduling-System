@@ -85,45 +85,111 @@
     <br><br>
 
     <div class="add-event">
+        <!-- /add-event calls from server.js -->
 		<form action="/add-event" method="POST">
 			<input type="hidden" name="creator_id" value="<%= account_id %>" />
 
+            <!-- Gets title from user-->
 			<div class="form-group">
 			<label for="title">Event Title</label>
 			<input type="text" id="title" name="title" placeholder="Event Title" required />
 			</div>
 
+            <!-- Get Date -->
 			<div class="form-group">
 			<label for="date">Date</label>
 			<input type="date" id="date" name="date" required />
 			</div>
 
+            <!-- Get the start time -->
 			<div class="time-row">
 			<div class="form-group">
 			  <label for="startTime">Start Time</label>
 			  <input type="time" id="startTime" name="startTime" required />
 			</div>
 
+            <!-- Get the end time -->
 			<div class="form-group">
 			  <label for="endTime">End Time</label>
 			  <input type="time" id="endTime" name="endTime" required />
 			</div>
 			</div>
 
+            <!-- Location for user no special interaction -->
 			<div class="form-group">
 			<label for="location">Location</label>
 			<input type="text" id="location" name="location" placeholder="Location" required />
 			</div>
 			
+            <!-- Short description for user  -->
 			<div class="form-group">
 			<label for="description">Description</label>
 			<input type="text" id="description" name="description" placeholder="Write a description"/>
 			</div>
+			
+			<div class="form-group">
+			<label for="isPrivate">
+			<input type="radio" id="isPrivate" name="isPublic" value="private" checked>
+			Private
+			</label>
+			
+			<label for="isPublic">
+			<input type="radio" id="isPublic" name="isPublic" value="public">
+			Public
+			</label>
+			</div>
+
+            <!-- This is the checkbox for making an event public this is used for event directory -->
+            <div class="form-group">
+                <input type="checkbox" id="is_public" name="is_public" value="true">
+                <label for="is_public">Public Event</label>
+            </div> 
+
+            <!-- Menu for selecting the public event type-->
+            <div id="categoryField" hidden>
+                <label for="category">Event Category: </label>
+                <select id="category" name="category">
+                    <option value="" disabled selected hidden>Select category</option>
+                    <option value="club">Club</option>
+                    <option value="study-group">Study Group</option>
+                    <option value="help-session">Help Session</option>
+                    <option value="office-hours">Office Hours</option>
+                    <option value="sport-practice">Sports Practice</option>
+                    <option value="sport-event">Sporting Event</option>
+                    <option value="event-activity">Event/Activity</option>
+                    <option value="misc">Miscellaneous/Other</option>
+                </select>
+            </div>
+
+
+
 
 			<button type="submit">Add Event to Calendar</button>
 		</form>
     </div>
     
+    <script>
+
+        const publicCheckbox = document.getElementById("is_public")
+        const categoryField = document.getElementById("categoryField")
+        const categorySelect = document.getElementById("category")
+
+        // Depending on state of checkbox fields are hidden or shown
+        function updateCategoryField() 
+        {
+            categoryField.hidden = !publicCheckbox.checked;
+            categorySelect.disabled = !publicCheckbox.checked;
+            categorySelect.required = publicCheckbox.checked;
+        }
+
+        publicCheckbox.addEventListener("change", updateCategoryField);
+        updateCategoryField();
+
+    </script>
+
+
+
+
     <br><br>
     <button><a href="/<%= account_id %>">Take Me Home</a></button>
 

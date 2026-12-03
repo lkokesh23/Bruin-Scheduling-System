@@ -82,6 +82,45 @@ app.post('/login', async(req, res) => {
   }
 })
 
+app.get('/add-event/:account_id', (req, res) => {
+	const {account_id} = req.params;
+  res.render('add_event.ejs', {account_id});
+});
+
+app.post('/add-event', async (req, res) => {
+  const {creator_id, date, startTime, endTime, location, title, description, is_public, category} = req.body;
+
+  // Bolean transformation for database
+  const is_Public = is_public === 'true';
+  const start_timestamp = `${date} ${startTime}`;
+  const end_timestamp = `${date} ${endTime}`;
+  
+  try {
+		const {rows} = await db.query(
+      
+      // Tells the DB where to put eight values
+			`WITH new_event AS 
+      (
+				INSERT INTO event (creator_id, start_time, end_time, location, title, description, is_public, category)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+
+				RETURNING event_id, creator_id
+			)
+
+			INSERT INTO calendar(event_id, owner_id)
+			SELECT event_id, creator_id 
+			FROM new_event;
+			`, 
+
+			[creator_id, start_timestamp, end_timestamp,  location, title, description || null, is_Public, category || null]
+		);
+		return res.redirect(`/${creator_id}`);
+  } catch (err) {
+	  console.error(err);
+	  res.status(500).send("Something went wrong with adding your event");
+  }
+});
+
 app.get('/create-account', (req, res) => {
   res.render('create_account.ejs')
 });
@@ -118,13 +157,63 @@ app.post('/create-account', async(req, res) => {
   }
 });
 
-app.get('/forgot-password', (req, res) => {
-  res.render('forgot_password.ejs')
-});
+// Let directory load public events from db and pulls acc id
+app.get('/public-events/:account_id', async (req, res) => 
+  {
+    const { category } = req.query;
+    const { account_id } = req.params;
+    try
+      {
+        // Pulls from data base table if no category is selected it shows all. 
+        const { rows: events } = await db.query
+        ( `Select event_id, title, description, start_time, end_time, location, category 
+        FROM event 
+        WHERE is_public = TRUE 
+          AND ($1::text IS NULL OR category::text = $1)
+        ORDER BY start_time`,
+        [category || null]
+        );
 
-app.get('/public-events', (req, res) => {
-  res.render('public_event_dir.ejs')
-});
+        res.render('public_event_dir.ejs', {events, account_id})
+      }
+
+    // Catch error
+    catch (err)
+    {
+      console.error(err);
+      // 500 status code for Internal Server Error
+      res.status(500).send('something went wrong loading public events.')
+    }
+
+  });
+
+
+// Put public events into personal calendar
+app.post('/public-events/:account_id/add', async (req, res) => 
+  {
+    const { event_id } = req.body;
+    const { account_id } = req.params;
+    try
+      {
+        await db.query
+          (
+            `INSERT INTO calendar (owner_id, event_id)
+            SELECT $1, event.event_id
+            FROM event
+            WHERE event.event_id = $2
+              AND event.is_public = TRUE
+            ON CONFLICT (owner_id, event_id) DO NOTHING`,
+            [account_id, event_id]
+          );
+      
+        res.redirect(`/public-events/${account_id}`);
+        }
+    catch(err)
+    {
+      console.error(err);
+      res.status(500).send('Something went wrong adding the event to your calendar.')
+    }
+  });
 
 app.get('/add-event/:account_id', (req, res) => {
 	const {account_id} = req.params;

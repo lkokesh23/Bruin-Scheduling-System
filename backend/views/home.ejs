@@ -79,7 +79,7 @@
     
     <button><a href="/add-event/<%= account_id %>">Add Event</a></button>
 
-    <button><a href="/public-events">Public Events Directory</a></button>
+    <button><a href="/public-events/<%= account_id %>">Public Events Directory</a></button>
 
     <button><a href="/login">Logout</a></button>
 
@@ -101,8 +101,10 @@
 		center: 'title',
 		end: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
 	  },
-	  editable: true,
-	  selectable: true,
+	  editable: false,
+	  eventStartEditable: false,
+	  eventDurationEditable: false,
+	  selectable: false,
 	  lazyFetching: true, // Caches fetched date ranges automatically
 	  eventSources: [
 		{
