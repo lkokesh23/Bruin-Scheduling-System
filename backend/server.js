@@ -6,7 +6,10 @@
 // server.js
 require('dotenv').config({ path: '../.env' });
 const express = require('express');
+
+// This is never called why is it here (JPM)
 const cors = require('cors');
+
 const path = require('path');
 const fetchUserEvents = require('./dbquery');
 const db = require('./db');
@@ -55,7 +58,7 @@ app.post('/login', async(req, res) => {
     const result = await db.query(
       `SELECT account_id, password_hash
       FROM account
-      WHERE email = $1`,
+      WHERE LOWER(email) = LOWER($1)`,
       [email]
     );
 
@@ -88,33 +91,22 @@ app.get('/add-event/:account_id', (req, res) => {
 });
 
 app.post('/add-event', async (req, res) => {
-<<<<<<< HEAD
   const {creator_id, date, startTime, endTime, location, title, description, is_public, category} = req.body;
 
-  // Bolean transformation for database
+  // Updated(JPM): Bolean transformation for database
   const is_Public = is_public === 'true';
 
-=======
-  const {creator_id, date, startTime, endTime, location, title, description, isPublic} = req.body;
->>>>>>> 37adb6058b17c51cb564293b47b96d3f2ab5adaf
   const start_timestamp = `${date} ${startTime}`;
   const end_timestamp = `${date} ${endTime}`;
-  const is_public = isPublic === "public";
   
   try {
 		const {rows} = await db.query(
-<<<<<<< HEAD
       
-      // Tells the DB where to put eight values
+      // Updated(JPM)Tells the DB where to put eight values
 			`WITH new_event AS 
       (
 				INSERT INTO event (creator_id, start_time, end_time, location, title, description, is_public, category)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-=======
-			`WITH new_event AS (
-				INSERT INTO event (creator_id, start_time, end_time, location, title, description, is_public)
-				VALUES ($1, $2, $3, $4, $5, $6, $7)
->>>>>>> 37adb6058b17c51cb564293b47b96d3f2ab5adaf
 				RETURNING event_id, creator_id
 			)
 
@@ -122,12 +114,9 @@ app.post('/add-event', async (req, res) => {
 			SELECT event_id, creator_id 
 			FROM new_event;
 			`, 
-<<<<<<< HEAD
 
+      // Allows for Is public and category as option (JPM)
 			[creator_id, start_timestamp, end_timestamp,  location, title, description || null, is_Public, category || null]
-=======
-			[creator_id, start_timestamp, end_timestamp,  location, title, description || null, is_public]
->>>>>>> 37adb6058b17c51cb564293b47b96d3f2ab5adaf
 		);
 		return res.redirect(`/${creator_id}`);
   } catch (err) {
@@ -172,21 +161,30 @@ app.post('/create-account', async(req, res) => {
   }
 });
 
-// Let directory load public events from db and pulls acc id
+/**
+ *@brief(JPM) Allow for event dir to pull from DB 
+ */
 app.get('/public-events/:account_id', async (req, res) => 
   {
     const { category } = req.query;
     const { account_id } = req.params;
     try
       {
-        // Pulls from data base table if no category is selected it shows all. 
+        // Pulls from data base table if no category is selected it shows all, hides claimed events. 
         const { rows: events } = await db.query
         ( `Select event_id, title, description, start_time, end_time, location, category 
         FROM event 
         WHERE is_public = TRUE 
+          And NOT EXISTS 
+          (
+            SELECT 1
+            FROM calendar
+            WHERE calendar.event_id = event.event_id
+              AND  calendar.owner_id = $2
+          )
           AND ($1::text IS NULL OR category::text = $1)
         ORDER BY start_time`,
-        [category || null]
+        [category || null, account_id]
         );
 
         res.render('public_event_dir.ejs', {events, account_id})
@@ -203,13 +201,16 @@ app.get('/public-events/:account_id', async (req, res) =>
   });
 
 
-// Put public events into personal calendar
+/**
+ *@brief (JPM) Claim public events 
+ */
 app.post('/public-events/:account_id/add', async (req, res) => 
   {
     const { event_id } = req.body;
     const { account_id } = req.params;
     try
       {
+        // Pull from server
         await db.query
           (
             `INSERT INTO calendar (owner_id, event_id)
@@ -226,6 +227,7 @@ app.post('/public-events/:account_id/add', async (req, res) =>
     catch(err)
     {
       console.error(err);
+      // 500 status code for Internal Server Error
       res.status(500).send('Something went wrong adding the event to your calendar.')
     }
   });
